@@ -12,23 +12,33 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import os
 import sys
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 import pandas as pd
 
-DEFAULT_DRIVE_SECRET = "CAMPUSHIRE_RELAY_DRIVE_SECRET_2026"
+
+def _resolve_drive_secret(secret: Optional[str] = None) -> str:
+    """Resolve the HMAC signing secret from an explicit argument or DRIVE_PASS_SECRET."""
+    value = secret if secret is not None else os.environ.get("DRIVE_PASS_SECRET")
+    if not value or not value.strip():
+        raise RuntimeError(
+            "DRIVE_PASS_SECRET environment variable is required to sign or verify hall passes."
+        )
+    return value
 
 
 def compute_admit_token(
     student_id: str,
     seat_no: str,
     company: str,
-    secret: str = DEFAULT_DRIVE_SECRET,
+    secret: Optional[str] = None,
 ) -> str:
     """Compute an anti-counterfeit 16-character cryptographic verification token."""
+    resolved_secret = _resolve_drive_secret(secret)
     payload = f"{student_id.strip().upper()}:{seat_no.strip().upper()}:{company.strip().upper()}"
-    digest = hmac.new(secret.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    digest = hmac.new(resolved_secret.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
     return f"{digest[:4]}-{digest[4:8]}-{digest[8:12]}-{digest[12:16]}".upper()
 
 
@@ -37,7 +47,7 @@ def verify_admit_token(
     seat_no: str,
     token: str,
     company: str = "Northstar Technologies",
-    secret: str = DEFAULT_DRIVE_SECRET,
+    secret: Optional[str] = None,
 ) -> bool:
     """Invigilator authentication check to confirm admit pass validity."""
     expected = compute_admit_token(student_id, seat_no, company, secret)
@@ -49,9 +59,10 @@ def generate_hall_passes(
     attendance_csv: str = "outputs/attendance_sheet.csv",
     criteria_json: str = "outputs/drive_brief.json",
     out_dir: str = "outputs/hall_passes",
-    secret: str = DEFAULT_DRIVE_SECRET,
+    secret: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Generate printable admit cards and cryptographic manifest for all assigned seats."""
+    resolved_secret = _resolve_drive_secret(secret)
     att_path = Path(attendance_csv)
     if not att_path.exists():
         raise FileNotFoundError(f"Attendance sheet not found at: {attendance_csv}")
@@ -77,7 +88,7 @@ def generate_hall_passes(
         room_no = str(row.get("room_no", "Hall-A")).strip()
         seat_no = str(row.get("seat_no", "A-01")).strip()
 
-        token = compute_admit_token(sid, seat_no, company, secret)
+        token = compute_admit_token(sid, seat_no, company, resolved_secret)
 
         pass_md = f"""# 🎓 Official Placement Admit Pass — {company}
 
@@ -142,7 +153,11 @@ if __name__ == "__main__":
         v_seat = sys.argv[3]
         v_tok = sys.argv[4]
         v_comp = sys.argv[5] if len(sys.argv) >= 6 else "Northstar Technologies"
-        is_valid = verify_admit_token(v_sid, v_seat, v_tok, v_comp)
+        try:
+            is_valid = verify_admit_token(v_sid, v_seat, v_tok, v_comp)
+        except RuntimeError as err:
+            print(f"Error: {err}", file=sys.stderr)
+            sys.exit(1)
         if is_valid:
             print(f"✔ [PASS VALIDATED] Candidate {v_sid} verified for seat {v_seat} at {v_comp}.")
             sys.exit(0)
@@ -157,6 +172,6 @@ if __name__ == "__main__":
     try:
         res = generate_hall_passes(att_arg, crit_arg, out_arg)
         print(f"Generated {res['total_generated']} admit passes. Manifest: {res['manifest_path']}")
-    except FileNotFoundError as err:
+    except (FileNotFoundError, RuntimeError) as err:
         print(f"Error: {err}", file=sys.stderr)
         sys.exit(1)

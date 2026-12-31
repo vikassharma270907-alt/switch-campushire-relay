@@ -49,6 +49,7 @@ jobs:
         env:
           PYTHONPATH: .
         run: |
+          export DRIVE_PASS_SECRET="$(python -c 'import secrets; print(secrets.token_hex(32))')"
           python run_all_tests.py
 
       - name: Run End-to-End Subsystems Verification (13 Subsystems)
@@ -56,4 +57,5 @@ jobs:
         env:
           PYTHONPATH: .
         run: |
+          export DRIVE_PASS_SECRET="$(python -c 'import secrets; print(secrets.token_hex(32))')"
           python scripts/e2e_platform_verify.py
