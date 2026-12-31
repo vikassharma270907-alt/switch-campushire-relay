@@ -40,3 +40,8 @@ graphify-out/
 outputs/
 
 .vercel
+
+# Environment files
+.env
+.env.*
+!.env.example

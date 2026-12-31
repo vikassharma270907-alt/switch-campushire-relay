@@ -1,5 +1,6 @@
 """Unit tests for Exam Hall Admit Pass & Verification Token Generator."""
 import json
+import secrets
 import pandas as pd
 import pytest
 from scripts.hall_pass_generator import (
@@ -48,3 +49,15 @@ def test_generate_hall_passes_pipeline(tmp_path):
     manifest = json.loads((out_dir / "admit_manifest.json").read_text(encoding="utf-8"))
     assert manifest["total_admit_passes"] == 2
     assert manifest["passes"][0]["verification_token"] is not None
+
+
+@pytest.fixture(autouse=True)
+def _drive_pass_secret(monkeypatch):
+    """Provide an ephemeral HMAC signing secret for hall pass tests."""
+    monkeypatch.setenv("DRIVE_PASS_SECRET", secrets.token_hex(32))
+
+
+def test_missing_drive_pass_secret_raises(monkeypatch):
+    monkeypatch.delenv("DRIVE_PASS_SECRET", raising=False)
+    with pytest.raises(RuntimeError, match="DRIVE_PASS_SECRET"):
+        compute_admit_token("STU001", "A-01", "Northstar Technologies")

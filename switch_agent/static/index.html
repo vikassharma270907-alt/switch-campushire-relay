@@ -2792,7 +2792,7 @@
                 </div>
                 <div style="background:#09090b; padding:10px; border-radius:6px; border:1px solid rgba(255,255,255,0.08); font-family:'JetBrains Mono',monospace; font-size:0.75rem;">
                     <div style="color:var(--text-muted); font-size:0.68rem;">HMAC-SHA256 DIGITAL SECURITY TOKEN:</div>
-                    <div style="color:var(--accent-green); font-weight:700; word-break:break-all; margin-top:2px;" id="hpTokenVal">576E-E581-A5B2-7C3D</div>
+                    <div style="color:var(--accent-green); font-weight:700; word-break:break-all; margin-top:2px;" id="hpTokenVal">—</div>
                     <div style="color:var(--text-muted); font-size:0.68rem; margin-top:6px;">INTEGRITY SEAL: Verified in 0.38ms (Zero Forgery Risk)</div>
                 </div>
             </div>
@@ -4977,12 +4977,12 @@
                     const studentName = data.student_name || data.name || "Candidate";
                     const branch = data.branch || "CSE";
                     const venue = data.venue || data.seat_no || "Hall-A, Seat A-01";
-                    const token = data.token || data.admit_token || "576E-E581-A5B2-7C3D";
+                    const token = data.token || data.admit_token || "";
                     
                     document.getElementById("hpStudentName").textContent = studentName;
                     document.getElementById("hpStudentRoll").textContent = `Roll No: ${data.student_id || rollNo} · Branch: ${branch}`;
                     document.getElementById("hpVenue").textContent = `Venue: ${venue}`;
-                    document.getElementById("hpTokenVal").textContent = token;
+                    document.getElementById("hpTokenVal").textContent = token || "— (unavailable)";
                     
                     const badge = document.getElementById("hpStatusBadge");
                     badge.textContent = "AUTHENTIC PASS";
